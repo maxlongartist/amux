@@ -102,11 +102,16 @@ export function getDashboardStatus(now = Date.now()) {
     try {
       const event = JSON.parse(line) as MirrorEvent;
       if (!event || typeof event !== "object" || !event.status) continue;
-      if (parseTimestamp(event.timestamp) === null) {
+      const timestamp = parseTimestamp(event.timestamp);
+      if (timestamp === null) {
         skippedInvalidTimestamps += 1;
         continue;
       }
-      events.push(event);
+      events.push(
+        typeof event.timestamp === "number"
+          ? { ...event, timestamp: new Date(timestamp).toISOString() }
+          : event,
+      );
     } catch { /* An in-progress final append is retried on the next refresh. */ }
   }
   const syncState = readJson<{ sourceSyncMap?: Record<string, { targetAgent: string; targetSessionId: string; turnCount: number; updatedAt?: unknown }> }>("mirror-state.json", {}, warnings);

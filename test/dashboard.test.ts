@@ -137,6 +137,19 @@ describe("dashboard health evidence", () => {
     expect(result.warnings.some((warning) => warning.includes("1") && warning.includes("时间戳"))).toBe(true);
   });
 
+  it("normalizes numeric event timestamps for display and lastMirrorAt", () => {
+    const numericTime = now - 1000;
+    const lines = [
+      { timestamp: numericTime, status: "success", workspacePath: "/numeric" },
+      { timestamp: new Date(now - 3000).toISOString(), status: "error", workspacePath: "/older" },
+    ];
+    fs.writeFileSync(path.join(home, "mirror-events.jsonl"), lines.map((line) => JSON.stringify(line)).join("\n"));
+    const result = status(now);
+    expect(result.events[0].timestamp).toBe(new Date(numericTime).toISOString());
+    expect(typeof result.events[0].timestamp).toBe("string");
+    expect(result.lastMirrorAt).toBe(new Date(numericTime).toISOString());
+  });
+
   it("serves the UI and truthful health through read-only HTTP routes", async () => {
     const server = await startDashboard({ port: 0 });
     const address = server.address();
